@@ -232,12 +232,13 @@ function fix_initial_investments(EP_prev::AbstractModel,
     # start_cap_d dictionary contains the starting capacity expression name (e) as a key,
     # and the associated linking constraint name (c) as a value
     for (e, c) in start_cap_d
-        for y in keys(EP_cur[c])
+        for k in keys(EP_cur[c])
+            y = k[1] # Extract integer index value from key
             # Set the right hand side value of the linking initial capacity constraint in the current stage to the value of the available capacity variable solved for in the previous stages
             if c == :cExistingTransCap
                 set_normalized_rhs(EP_cur[c][y], value(EP_prev[e][y]))
             else
-                if y[1] in ALL_CAP # extract resource integer index value from key
+                if y in ALL_CAP
                     set_normalized_rhs(EP_cur[c][y], value(EP_prev[e][y]))
                 end
             end
@@ -429,7 +430,8 @@ function generate_cut_component_inv(EP_cur::AbstractModel,
     cur_inv_value = Float64[]
     cur_inv_var = []
 
-    for y in keys(EP_next[constr_name])
+    for k in keys(EP_next[constr_name])
+        y = k[1] # Index representing resource
         push!(next_dual_value, dual(EP_next[constr_name][y]))
         push!(cur_inv_value, value(EP_cur[expr_name][y]))
         push!(cur_inv_var, EP_cur[expr_name][y])

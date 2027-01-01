@@ -138,12 +138,12 @@ function investment_discharge!(EP::AbstractModel, inputs::Dict, setup::Dict)
     if haskey(inputs,"df_hourly_energy_budget")
         df_hourly_energy_budget = inputs["df_hourly_energy_budget"]
         resource_names = inputs["RESOURCE_NAMES"]
-        hourly_budget_rids = [x for x in 1:length(resource_names) if resource_names[x] in names(df_hourly_energy_budget)]
+        budget_rids = hourly_budget_rids(inputs)
         hours_per_subperiod = inputs["hours_per_subperiod"]
         START_SUBPERIODS = inputs["START_SUBPERIODS"]
         @constraint(
             EP,
-            cHourlyBudget[t in START_SUBPERIODS, g in hourly_budget_rids],
+            cHourlyBudget[t in START_SUBPERIODS, g in budget_rids],
             (
                 sum(EP[:vP][g,tau] for tau in t:(t+hours_per_subperiod-1))
                 == EP[:eTotalCap][g] * sum(df_hourly_energy_budget[tau,resource_names[g]] for tau in t:(t+hours_per_subperiod-1))
@@ -226,4 +226,11 @@ function investment_discharge!(EP::AbstractModel, inputs::Dict, setup::Dict)
             sum(EP[:eTotalCap][y] for y in ids_with_policy(gen, max_cap, tag = maxcap)))
         add_similar_to_expression!(EP[:eMaxCapRes], eMaxCapResInvest)
     end
+end
+
+# Resources with a column in Hourly_energy_budget.csv (none without the file)
+function hourly_budget_rids(inputs::Dict)
+    haskey(inputs, "df_hourly_energy_budget") || return Int[]
+    budget_columns = names(inputs["df_hourly_energy_budget"])
+    return findall(in(budget_columns), inputs["RESOURCE_NAMES"])
 end

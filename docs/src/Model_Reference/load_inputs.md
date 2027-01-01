@@ -75,6 +75,24 @@ Modules = [GenX]
 Pages = ["load_vre_stor_variability.jl"]
 ```
 
+## ELCC Version of the Capacity Reserve Margin
+```@autodocs
+Modules = [GenX]
+Pages = ["load_ELCC_inputs.jl"]
+```
+
+## CAISO Transmission Deliverability
+```@autodocs
+Modules = [GenX]
+Pages = ["load_caiso_tx_constraints.jl"]
+```
+
+## Custom Constraints
+```@autodocs
+Modules = [GenX]
+Pages = ["load_custom_constraints.jl"]
+```
+
 # Functions for developers
 
 ## Standardized loading of dataframes from CSV files

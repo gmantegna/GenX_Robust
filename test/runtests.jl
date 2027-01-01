@@ -63,6 +63,10 @@ end
     @testset "Hydro ramps" begin
         include("test_hydro_ramps.jl")
     end
+
+    @testset "Hydro energy budget" begin
+        include("test_hydro_energy_budget.jl")
+    end
 end
 
 # Test writing outputs

@@ -129,6 +129,13 @@ function hydro_res!(EP::AbstractModel, inputs::Dict, setup::Dict)
         CONSTRAINTSET = HYDRO_RES
     end
 
+    # Hydro with a column in Hourly_energy_budget.csv gets its energy from there (constraint
+    # cHourlyBudget in investment_discharge.jl) instead of from the reservoir constraints
+    BUDGETED = intersect(HYDRO_RES, hourly_budget_rids(inputs))
+    HYDRO_RESV = setdiff(HYDRO_RES, BUDGETED)
+    CONSTRAINTSET = setdiff(CONSTRAINTSET, BUDGETED)
+    HYDRO_RES_KNOWN_CAP = setdiff(HYDRO_RES_KNOWN_CAP, BUDGETED)
+
     ### Constraints commmon to all reservoir hydro (y in set HYDRO_RES) ###
     @constraints(EP,
         begin
@@ -168,9 +175,8 @@ function hydro_res!(EP::AbstractModel, inputs::Dict, setup::Dict)
             cHydroMaxPower[y in HYDRO_RES, t in 1:T], EP[:vP][y, t] <= EP[:eTotalCap][y]
         end)
 
-    # The reservoir balance from inflows applies unless Hourly_energy_budget.csv gives the
-    # energy of hydro (constraint cHourlyBudget in investment_discharge.jl)
-    if !haskey(inputs, "df_hourly_energy_budget")
+    ### Constraints for the reservoirs of hydro without an hourly energy budget (y in set HYDRO_RESV) ###
+    if !isempty(HYDRO_RESV)
         @constraint(EP,
             cHydroReservoirStart[y in CONSTRAINTSET, t in START_SUBPERIODS],
             EP[:vS_HYDRO][y,
@@ -181,18 +187,18 @@ function hydro_res!(EP::AbstractModel, inputs::Dict, setup::Dict)
         @constraints(EP,
             begin
                 # Constraints for reservoir hydro
-                cHydroReservoirInterior[y in HYDRO_RES, t in INTERIOR_SUBPERIODS],
+                cHydroReservoirInterior[y in HYDRO_RESV, t in INTERIOR_SUBPERIODS],
                 EP[:vS_HYDRO][y, t] == (EP[:vS_HYDRO][y, hoursbefore(p, t, 1)] -
                  (1 / efficiency_down(gen[y]) * EP[:vP][y, t]) - vSPILL[y, t] +
                  inputs["pP_Max"][y, t] * EP[:eTotalCap][y])
 
                 # Minimum streamflow running requirements (power generation and spills must be >= min value) in all hours
-                cHydroMinFlow[y in HYDRO_RES, t in 1:T],
+                cHydroMinFlow[y in HYDRO_RESV, t in 1:T],
                 EP[:vP][y, t] + EP[:vSPILL][y, t] >= min_power(gen[y]) * EP[:eTotalCap][y]
                 # DEV NOTE: When creating new hydro inputs, should rename Min_Power with Min_flow or similar for clarity since this includes spilled water as well
 
                 # Discharge cannot exceed the energy stored at the start of the hour
-                cHydroMaxOutflow[y in HYDRO_RES, t in 1:T],
+                cHydroMaxOutflow[y in HYDRO_RESV, t in 1:T],
                 EP[:vP][y, t] <= EP[:vS_HYDRO][y, hoursbefore(p, t, 1)]
             end)
 

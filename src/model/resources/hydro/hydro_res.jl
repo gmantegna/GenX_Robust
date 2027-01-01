@@ -28,6 +28,7 @@ The following constraints enforce hourly changes in power output (ramps down and
 \hspace{2 cm}  \forall y \in \mathcal{W}, z \in \mathcal{Z}, t \in \mathcal{T}
 \end{aligned}
 ```
+The limits over 2, 3 and 4 hours have the same form, with the output, regulation and reserves of 2, 3 or 4 hours before in place of those at $t-1$.
 Ramping constraints are enforced for all time steps except the first time step of the year or first time of each representative period when using representative periods to model grid operations.
 
 **Power generation and stream flow bounds**
@@ -82,6 +83,8 @@ function hydro_res!(EP::AbstractModel, inputs::Dict, setup::Dict)
     # These variables are used in the ramp-up and ramp-down expressions
     reserves_term = @expression(EP, [y in HYDRO_RES, t in 1:T], 0)
     regulation_term = @expression(EP, [y in HYDRO_RES, t in 1:T], 0)
+    # Change in regulation over the last h hours, for the ramp-down limits over 2 to 4 hours
+    regulation_term_down = Dict(h => regulation_term for h in 2:4)
 
     if setup["OperationalReserves"] > 0
         HYDRO_RES_REG = intersect(HYDRO_RES, inputs["REG"]) # Set of reservoir hydro resources with regulation reserves
@@ -90,6 +93,9 @@ function hydro_res!(EP::AbstractModel, inputs::Dict, setup::Dict)
             y ∈ HYDRO_RES_REG ? EP[:vREG][y, t] - EP[:vREG][y, hoursbefore(p, t, 1)] : 0)
         reserves_term = @expression(EP, [y in HYDRO_RES, t in 1:T],
             y ∈ HYDRO_RES_RSV ? EP[:vRSV][y, t] : 0)
+        regulation_term_down = Dict(h => @expression(EP, [y in HYDRO_RES, t in 1:T],
+            y ∈ HYDRO_RES_REG ? EP[:vREG][y, t] - EP[:vREG][y, hoursbefore(p, t, h)] : 0)
+        for h in 2:4)
     end
 
     ### Variables ###
@@ -155,19 +161,19 @@ function hydro_res!(EP::AbstractModel, inputs::Dict, setup::Dict)
             EP[:vP][y, t] + regulation_term[y, t] + reserves_term[y, t] - EP[:vP][y, hoursbefore(p, t, 2)] <=
             ramp_fraction_2hr(gen[y]) * EP[:eTotalCap][y]
             cRampDown2[y in HYDRO_RES, t in 1:T],
-            EP[:vP][y, hoursbefore(p, t, 1)] - EP[:vP][y, t] - regulation_term[y, t] + reserves_term[y, hoursbefore(p, t, 2)] <=
+            EP[:vP][y, hoursbefore(p, t, 2)] - EP[:vP][y, t] - regulation_term_down[2][y, t] + reserves_term[y, hoursbefore(p, t, 2)] <=
             ramp_fraction_2hr(gen[y]) * EP[:eTotalCap][y]
             cRampUp3[y in HYDRO_RES, t in 1:T],
             EP[:vP][y, t] + regulation_term[y, t] + reserves_term[y, t] - EP[:vP][y, hoursbefore(p, t, 3)] <=
             ramp_fraction_3hr(gen[y]) * EP[:eTotalCap][y]
             cRampDown3[y in HYDRO_RES, t in 1:T],
-            EP[:vP][y, hoursbefore(p, t, 1)] - EP[:vP][y, t] - regulation_term[y, t] + reserves_term[y, hoursbefore(p, t, 3)] <=
+            EP[:vP][y, hoursbefore(p, t, 3)] - EP[:vP][y, t] - regulation_term_down[3][y, t] + reserves_term[y, hoursbefore(p, t, 3)] <=
             ramp_fraction_3hr(gen[y]) * EP[:eTotalCap][y]
             cRampUp4[y in HYDRO_RES, t in 1:T],
             EP[:vP][y, t] + regulation_term[y, t] + reserves_term[y, t] - EP[:vP][y, hoursbefore(p, t, 4)] <=
             ramp_fraction_4hr(gen[y]) * EP[:eTotalCap][y]
             cRampDown4[y in HYDRO_RES, t in 1:T],
-            EP[:vP][y, hoursbefore(p, t, 1)] - EP[:vP][y, t] - regulation_term[y, t] + reserves_term[y, hoursbefore(p, t, 4)] <=
+            EP[:vP][y, hoursbefore(p, t, 4)] - EP[:vP][y, t] - regulation_term_down[4][y, t] + reserves_term[y, hoursbefore(p, t, 4)] <=
             ramp_fraction_4hr(gen[y]) * EP[:eTotalCap][y]
             # Minimum streamflow running requirements (power generation and spills must be >= min value) in all hours
             # cHydroMinFlow[y in HYDRO_RES, t in 1:T],

@@ -37,7 +37,10 @@ function default_settings()
         "SystemFolder" => "system",
         "PoliciesFolder" => "policies",
         "ObjScale" => 1,
-        "ARO" => 0
+        "ARO" => 0,
+        "CapResELCC" => 0,
+        "Hourly_Pmin" => 0,
+        "Fixed_Dispatch" => 0
     )
 end
 
@@ -180,6 +183,7 @@ function default_settings_multistage()
         "ConvergenceTolerance" => 0.01,
         "Myopic" => 1,
         "WriteIntermittentOutputs" => 0,
+        "DDP" => 1,
         "DirectMode" => 0)
 end
 

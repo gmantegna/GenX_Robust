@@ -226,7 +226,11 @@ function operational_reserves_core!(EP::AbstractModel, inputs::Dict, setup::Dict
     pP_Max(y, t) = inputs["pP_Max"][y, t]
 
     systemwide_hourly_demand = sum(pDemand, dims = 2)
-    demand_target_zone=pDemand[:,Int(inputs["pOpRsv_Zone"])]
+    # Operational_reserves.csv may name one zone (OpRsv_Zone) for the requirements;
+    # without it they are system-wide
+    has_target_zone = haskey(inputs, "pOpRsv_Zone")
+    demand_target_zone = has_target_zone ? pDemand[:, Int(inputs["pOpRsv_Zone"])] :
+                         systemwide_hourly_demand
 
     function must_run_vre_generation(t)
         sum(
@@ -236,6 +240,7 @@ function operational_reserves_core!(EP::AbstractModel, inputs::Dict, setup::Dict
     end
 
     function vre_generation(t)
+        has_target_zone || return must_run_vre_generation(t)
         sum(EP[:vP][y, t] for y in intersect(inputs["VRE"], resources_in_zone_by_rid(gen, Int(inputs["pOpRsv_Zone"]))); init=0) 
     end
 

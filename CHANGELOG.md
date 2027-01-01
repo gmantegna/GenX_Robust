@@ -22,6 +22,14 @@ charge and storage variables (#760 and #763).
 - Removed the `CapRes_*` columns from `Network.csv` since they were not being used (#784).
 
 ### Fixed
+- Cases without the settings and input columns added in this fork run again: the settings 
+`CapResELCC`, `Hourly_Pmin`, `Fixed_Dispatch` and (multi-stage) `DDP` have defaults, and 
+the hurdle rates and emission factors of lines, `OpRsv_Zone`, `Generators_Pmin.csv` and 
+`Hourly_energy_budget.csv` (in time domain reduction) are optional. `generate_model` is 
+back as a wrapper of `generate_model!`. (#18)
+- The reservoir constraints of hydro are built again for resources without a column in 
+`Hourly_energy_budget.csv`, and the endogenous retirement constraints again with 
+`DDP: 1`. (#18)
 - Add constraint to ensure that electricity charged from the grid cannot exceed 
 the charging capacity of the storage component in VRE_STOR (#770).
 - Update `getproperty` function for vectors of resources to ensure compatibility 

@@ -90,6 +90,9 @@ function run_genx_case_multistage_testing(test_path::AbstractString,
 
         # Step 2) Generate model
         model_dict[t] = generate_model(genx_setup, inputs_dict[t], OPTIMIZER)
+
+        # run_ddp expects the discounted objective function, as in run_genx_case_multistage!
+        GenX.discount_objective_function!(model_dict[t], genx_setup, inputs_dict[t])
     end
     model_dict, _, inputs_dict = run_ddp(results_path, model_dict, genx_setup, inputs_dict)
     return model_dict, inputs_dict, OPTIMIZER

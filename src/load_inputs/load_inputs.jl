@@ -101,7 +101,9 @@ function load_inputs(setup::Dict, path::AbstractString)
 
     if setup["CO2Cap"] >= 1
         load_co2_cap!(setup, policies_path, inputs)
-        if inputs["Z"] > 1
+        # Emission factors of the lines are optional columns of Network.csv (both directions or none)
+        if inputs["Z"] > 1 &&
+           any(contains(r"^EF_(Forward|Reverse)_CO_2_Cap_Zone"), names(network_var))
             load_co2_cap_trans!(setup, inputs, network_var)
         end
     end

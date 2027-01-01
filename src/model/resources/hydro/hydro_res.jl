@@ -28,7 +28,7 @@ The following constraints enforce hourly changes in power output (ramps down and
 \hspace{2 cm}  \forall y \in \mathcal{W}, z \in \mathcal{Z}, t \in \mathcal{T}
 \end{aligned}
 ```
-The limits over 2, 3 and 4 hours have the same form, with the output, regulation and reserves of 2, 3 or 4 hours before in place of those at $t-1$.
+The ramp-down limits over 2, 3 and 4 hours have the same form as the hourly one, with the output, regulation and reserves of 2, 3 or 4 hours before in place of those at $t-1$.
 Ramping constraints are enforced for all time steps except the first time step of the year or first time of each representative period when using representative periods to model grid operations.
 
 **Power generation and stream flow bounds**

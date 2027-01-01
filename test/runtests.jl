@@ -59,6 +59,10 @@ end
     @testset "Retrofit" begin
         include("test_retrofit.jl")
     end
+
+    @testset "Hydro ramps" begin
+        include("test_hydro_ramps.jl")
+    end
 end
 
 # Test writing outputs

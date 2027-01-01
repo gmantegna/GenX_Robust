@@ -38,6 +38,8 @@ with Julia v1.11 (#785).
 a zone. (#796)
 - The limits on hydro ramping down over 2, 3 and 4 hours compare with the output 2, 3 
 and 4 hours before instead of one hour before. (#17)
+- The limits on hydro ramping up over 2, 3 and 4 hours use the regulation of 2, 3 and 4 
+hours before instead of one hour before. (#19)
 
 ## [0.4.1] - 2024-08-20
 

@@ -7,6 +7,10 @@ using GenX
 # One reservoir hydro resource with ramp limits below 1, in two subperiods of 6 hours
 const T = 12
 const HOURS_PER_SUBPERIOD = 6
+const RAMP_UP_LIMITS = Dict(:cRampUp => (1, 0.12),
+    :cRampUp2 => (2, 0.15),
+    :cRampUp3 => (3, 0.2),
+    :cRampUp4 => (4, 0.25))
 const RAMP_DOWN_LIMITS = Dict(:cRampDown => (1, 0.1),
     :cRampDown2 => (2, 0.15),
     :cRampDown3 => (3, 0.2),
@@ -17,6 +21,7 @@ function build_hydro_model(operational_reserves::Int)
         :zone => 1,
         :reg_max => 1.0,
         :rsv_max => 1.0,
+        :ramp_up_percentage => 0.12,
         :ramp_dn_percentage => 0.1,
         :ramp_percentage_2_hour => 0.15,
         :ramp_percentage_3_hour => 0.2,
@@ -54,6 +59,16 @@ function build_hydro_model(operational_reserves::Int)
     return EP
 end
 
+# Output (and reserves) now, less output h hours ago, is at most the limit times the capacity
+function expected_ramp_up(EP, t, h, limit, operational_reserves)
+    before = GenX.hoursbefore(HOURS_PER_SUBPERIOD, t, h)
+    expr = EP[:vP][1, t] - EP[:vP][1, before] - limit * EP[:eTotalCap][1]
+    if operational_reserves > 0
+        expr += EP[:vREG][1, t] + EP[:vRSV][1, t] - EP[:vREG][1, before]
+    end
+    return expr
+end
+
 # Output (and reserves) h hours ago, less output now, is at most the limit times the capacity
 function expected_ramp_down(EP, t, h, limit, operational_reserves)
     before = GenX.hoursbefore(HOURS_PER_SUBPERIOD, t, h)
@@ -66,6 +81,10 @@ end
 
 @testset "OperationalReserves = $reserves" for reserves in 0:1
     EP = build_hydro_model(reserves)
+    @testset "$name" for (name, (h, limit)) in RAMP_UP_LIMITS
+        @test all(JuMP.isequal_canonical(constraint_object(EP[name][1, t]).func,
+            expected_ramp_up(EP, t, h, limit, reserves)) for t in 1:T)
+    end
     @testset "$name" for (name, (h, limit)) in RAMP_DOWN_LIMITS
         @test all(JuMP.isequal_canonical(constraint_object(EP[name][1, t]).func,
             expected_ramp_down(EP, t, h, limit, reserves)) for t in 1:T)

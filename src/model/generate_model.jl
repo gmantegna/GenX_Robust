@@ -1,5 +1,5 @@
 @doc raw"""
-	generate_model(setup::Dict,inputs::Dict,OPTIMIZER::MOI.OptimizerWithAttributes,modeloutput = nothing)
+	generate_model!(EP::AbstractModel, setup::Dict, inputs::Dict)
 
 This function sets up and solves a constrained optimization model of electricity system capacity expansion and operation problem and extracts solution variables for later processing.
 
@@ -222,9 +222,9 @@ function generate_model!(EP::AbstractModel,setup::Dict, inputs::Dict)
         co2_cap!(EP, inputs, setup)
     end
 
-    # Endogenous Retirements
-    if setup["MultiStage"] > 0
-        # endogenous_retirement!(EP, inputs, setup)
+    # Endogenous Retirements (the single-graph formulation, DDP = 0, does not link them between stages)
+    if setup["MultiStage"] > 0 && get(setup["MultiStageSettingsDict"], "DDP", 1) == 1
+        endogenous_retirement!(EP, inputs, setup)
     end
 
     # Energy Share Requirement
@@ -283,4 +283,23 @@ function generate_model!(EP::AbstractModel,setup::Dict, inputs::Dict)
     # end
 
     return nothing
+end
+
+@doc raw"""
+	generate_model(setup::Dict, inputs::Dict, OPTIMIZER::MOI.OptimizerWithAttributes)
+
+Create a JuMP model with the given optimizer and build the GenX model in it with `generate_model!`.
+
+# Arguments
+- `setup::Dict`: Dictionary containing the settings for the model.
+- `inputs::Dict`: Dictionary containing the inputs for the model.
+- `OPTIMIZER::MOI.OptimizerWithAttributes`: The optimizer to use for solving the model.
+
+# Returns
+- `Model`: The model object containing the entire optimization problem model to be solved by solve_model.jl
+"""
+function generate_model(setup::Dict, inputs::Dict, OPTIMIZER::MOI.OptimizerWithAttributes)
+    EP = Model(OPTIMIZER)
+    generate_model!(EP, setup, inputs)
+    return EP
 end

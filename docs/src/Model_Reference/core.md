@@ -40,3 +40,13 @@ Pages = ["co2.jl"]
 Modules = [GenX]
 Pages = ["fuel.jl"]
 ```
+
+## CAISO Transmission Deliverability
+```@docs
+GenX.caiso_tx_constraints!
+```
+
+## Custom Constraints
+```@docs
+GenX.custom_constraints!
+```

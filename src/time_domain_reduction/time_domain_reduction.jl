@@ -93,10 +93,12 @@ function parse_data(myinputs)
     all_col_names = [demand_col_names; var_col_names; fuel_col_names]
     all_profiles = [demand_profiles..., var_profiles..., fuel_profiles...]
 
-    # generators_pmin and hourly energy budget
-    matrix_pmin = myinputs["pP_Min"]
-    df_hourly_energy_budget = myinputs["df_hourly_energy_budget"]
-    select!(df_hourly_energy_budget, Not([:Time_Index]));
+    # generators_pmin and hourly energy budget (optional inputs)
+    matrix_pmin = get(myinputs, "pP_Min", nothing)
+    df_hourly_energy_budget = get(myinputs, "df_hourly_energy_budget", nothing)
+    if !isnothing(df_hourly_energy_budget)
+        select!(df_hourly_energy_budget, Not([:Time_Index]))
+    end
 
     return demand_col_names,
     var_col_names, solar_col_names, wind_col_names, fuel_col_names,
@@ -1575,15 +1577,19 @@ function cluster_inputs(inpath,
             append!(rep_period_indices_all,collect(time_indices_rep_period_starts[i]:time_indices_rep_period_ends[i]))
         end
 
-        generators_pmin_rep_periods = transpose(matrix_pmin[:,rep_period_indices_all])
-        df_generators_pmin = DataFrame(generators_pmin_rep_periods,:auto)
-        rename!(df_generators_pmin,Symbol.(GENERATORS))
-        insertcols!(df_generators_pmin, 1, :Time_Index => 1:size(df_generators_pmin, 1))
-        CSV.write(joinpath(inpath, PMin_Outfile), df_generators_pmin)
+        if !isnothing(matrix_pmin)
+            generators_pmin_rep_periods = transpose(matrix_pmin[:,rep_period_indices_all])
+            df_generators_pmin = DataFrame(generators_pmin_rep_periods,:auto)
+            rename!(df_generators_pmin,Symbol.(GENERATORS))
+            insertcols!(df_generators_pmin, 1, :Time_Index => 1:size(df_generators_pmin, 1))
+            CSV.write(joinpath(inpath, PMin_Outfile), df_generators_pmin)
+        end
 
-        df_hourly_energy_budget_rep_periods = df_hourly_energy_budget[rep_period_indices_all,:]
-        insertcols!(df_hourly_energy_budget_rep_periods, 1, :Time_Index => 1:size(df_hourly_energy_budget_rep_periods, 1))
-        CSV.write(joinpath(inpath, HEB_Outfile), df_hourly_energy_budget_rep_periods)
+        if !isnothing(df_hourly_energy_budget)
+            df_hourly_energy_budget_rep_periods = df_hourly_energy_budget[rep_period_indices_all,:]
+            insertcols!(df_hourly_energy_budget_rep_periods, 1, :Time_Index => 1:size(df_hourly_energy_budget_rep_periods, 1))
+            CSV.write(joinpath(inpath, HEB_Outfile), df_hourly_energy_budget_rep_periods)
+        end
 
         # Break up VRE-storage components if needed
         if !isempty(myinputs["VRE_STOR"])

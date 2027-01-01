@@ -170,10 +170,11 @@ function write_costs(path::AbstractString, inputs::Dict, setup::Dict, EP::Abstra
         tempCFix += eCFix
         tempCTotal += eCFix
 
-        tempCVar = sum(value.(EP[:eCVar_out][Y_ZONE, :]))
+        # a zone may have no resources, and JuMP cannot sum over an empty selection
+        tempCVar = isempty(Y_ZONE) ? 0.0 : sum(value.(EP[:eCVar_out][Y_ZONE, :]))
         tempCTotal += tempCVar
 
-        tempCFuel = sum(value.(EP[:ePlantCFuelOut][Y_ZONE]))
+        tempCFuel = isempty(Y_ZONE) ? 0.0 : sum(value.(EP[:ePlantCFuelOut][Y_ZONE]))
         tempCTotal += tempCFuel
 
         if !isempty(STOR_ALL_ZONE)

@@ -91,6 +91,13 @@ function co2_cap!(EP::AbstractModel, inputs::Dict, setup::Dict)
 
     ## Mass-based: Emissions constraint in absolute emissions limit (tons)
     if setup["CO2Cap"] == 1
+        # Lines with an emission factor (none if Network.csv has no EF_* columns)
+        has_line_emissions = haskey(inputs, "dfTransEFForward")
+        function lines_with_emissions(cap)
+            has_line_emissions ?
+            findall(x -> x != 0, inputs["dfTransEFForward"][:, cap]) : Int[]
+        end
+
         @constraint(
             EP,
             cCO2Emissions_systemwide[cap = 1:inputs["NCO2Cap"]],
@@ -106,7 +113,7 @@ function co2_cap!(EP::AbstractModel, inputs::Dict, setup::Dict)
                     + EP[:vTAUX_NEG][l, t] * inputs["dfTransEFReverse"][l,cap]
                 )
                 for
-                    l in findall(x->x!=0,inputs["dfTransEFForward"][:,cap]),
+                    l in lines_with_emissions(cap),
                     t in 1:T
             )
             - vCO2Cap_slack[cap]
@@ -116,14 +123,16 @@ function co2_cap!(EP::AbstractModel, inputs::Dict, setup::Dict)
             )
         )
 
-        @expression(EP,
-            eForwardEmissionsByLine[l = 1:L, t = 1:T],
-            sum(EP[:vTAUX_POS][l, t] * inputs["dfTransEFForward"][l,cap] for cap in 1:inputs["NCO2Cap"])
-            )
-        @expression(EP,
-            eReverseEmissionsByLine[l = 1:L, t = 1:T],
-            sum(EP[:vTAUX_NEG][l, t] * inputs["dfTransEFReverse"][l,cap] for cap in 1:inputs["NCO2Cap"])
-            )
+        if has_line_emissions
+            @expression(EP,
+                eForwardEmissionsByLine[l = 1:L, t = 1:T],
+                sum(EP[:vTAUX_POS][l, t] * inputs["dfTransEFForward"][l,cap] for cap in 1:inputs["NCO2Cap"])
+                )
+            @expression(EP,
+                eReverseEmissionsByLine[l = 1:L, t = 1:T],
+                sum(EP[:vTAUX_NEG][l, t] * inputs["dfTransEFReverse"][l,cap] for cap in 1:inputs["NCO2Cap"])
+                )
+        end
 
         ## (fulfilled) demand + Rate-based: Emissions constraint in terms of rate (tons/MWh)
     elseif setup["CO2Cap"] == 2 ##This part moved to non_served_energy.jl

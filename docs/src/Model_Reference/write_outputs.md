@@ -115,6 +115,18 @@ Modules = [GenX]
 Pages = ["write_operating_reserve_price_revenue.jl"]
 ```
 
+## Write Reliability Capacity and NQC
+```@autodocs
+Modules = [GenX]
+Pages = ["write_reserve_margin.jl"]
+```
+
+## Write Custom Constraints
+```@autodocs
+Modules = [GenX]
+Pages = ["write_custom.jl"]
+```
+
 ## Write Capacity Revenue
 ```@autodocs
 Modules = [GenX]

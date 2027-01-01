@@ -4,6 +4,11 @@
 GenX.cap_reserve_margin!
 ```
 
+## Capacity Reserve Margin with ELCC Surfaces
+```@docs
+GenX.capres_ELCC!
+```
+
 ## CO$_2$ Constraint Policy
 ```@docs
 GenX.co2_cap!

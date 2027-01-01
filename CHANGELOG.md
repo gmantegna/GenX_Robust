@@ -28,6 +28,8 @@ the charging capacity of the storage component in VRE_STOR (#770).
 with Julia v1.11 (#785).
 - Fixed cost calculation in `write_costs.jl` when no resources are present in 
 a zone. (#796)
+- The limits on hydro ramping down over 2, 3 and 4 hours compare with the output 2, 3 
+and 4 hours before instead of one hour before. (#17)
 
 ## [0.4.1] - 2024-08-20
 
